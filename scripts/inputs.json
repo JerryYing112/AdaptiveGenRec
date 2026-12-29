@@ -1,0 +1,14 @@
+{
+  "Industrial_and_Scientific": {
+    "index.json": "53f1aefbe8b8aa774326c122606c6525300c5a325e7b78817739d465aeb335f8",
+    "train.csv": "da5f2af4f5047e18023dd4792f65a48bd7c8eab90447dd682fb48ca255d25f8c",
+    "valid.csv": "12bbb02bced0bd754a8b4e0f9ca4086416e30d12b0b73a2c95e7b195dd67385a",
+    "test.csv": "973dd1db4fd549f3f2b40a0f039dbae157ebb92c716197cc246401e4e82c3a46"
+  },
+  "Office_Products": {
+    "index.json": "f599d2b858beb5a2f660d6253896746c25a65f3a7d0c2f3ae6fd4ec2091eebc8",
+    "train.csv": "7d02ec09b3d04b6ce1c1a0c68df5dd29810c1887655d90f60aad166adc48934e",
+    "valid.csv": "a7d8f049ae425f413def22687cebcd172c65833633ff76dd3d90a83bca98234f",
+    "test.csv": "c1967034e197a7837a8962f2556efaabc12eb5bb84e1fdc79cd0accbce71add5"
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "valid": {
+    "queries": 4296,
+    "users": 2002,
+    "base_hits": 636,
+    "generator_hits": 354,
+    "curve": [
+      {
+        "budget": 0,
+        "calls": 0,
+        "hits": 694,
+        "hr20": 0.1615456,
+        "random_hits": 694.0,
+        "delta_pp": 0.0,
+        "recovered_net_vs_hot": 0,
+        "retained_net_vs_hot": 0
+      },
+      {
+        "budget": 0.1,
+        "calls": 430,
+        "hits": 703,
+        "hr20": 0.1636406,
+        "random_hits": 694.3012,
+        "delta_pp": 0.20249,
+        "recovered_net_vs_hot": 5,
+        "retained_net_vs_hot": 4
+      },
+      {
+        "budget": 0.25,
+        "calls": 1075,
+        "hits": 711,
+        "hr20": 0.1655028,
+        "random_hits": 694.7521,
+        "delta_pp": 0.37821,
+        "recovered_net_vs_hot": 9,
+        "retained_net_vs_hot": 8
+      },
+      {
+        "budget": 0.5,
+        "calls": 2149,
+        "hits": 709,
+        "hr20": 0.1650372,
+        "random_hits": 695.4971,
+        "delta_pp": 0.31431,
+        "recovered_net_vs_hot": 8,
+        "retained_net_vs_hot": 7
+      },
+      {
+        "budget": 0.75,
+        "calls": 3221,
+        "hits": 711,
+        "hr20": 0.1655028,
+        "random_hits": 696.2479,
+        "delta_pp": 0.34339,
+        "recovered_net_vs_hot": 9,
+        "retained_net_vs_hot": 8
+      },
+      {
+        "budget": 0.9,
+        "calls": 3866,
+        "hits": 708,
+        "hr20": 0.1648045,
+        "random_hits": 696.6988,
+        "delta_pp": 0.26306,
+        "recovered_net_vs_hot": 6,
+        "retained_net_vs_hot": 8
+      },
+      {
+        "budget": 1,
+        "calls": 4296,
+        "hits": 697,
+        "hr20": 0.1622439,
+        "random_hits": 697.0,
+        "delta_pp": 0.0,
+        "recovered_net_vs_hot": -3,
+        "retained_net_vs_hot": 6
+      }
+    ]
+  },
+  "validation_pick": 0.25,
+  "test": {
+    "queries": 4405,
+    "users": 1983,
+    "base_hits": 748,
+    "generator_hits": 460,
+    "curve": [
+      {
+        "budget": 0,
+        "calls": 0,
+        "hits": 799,
+        "hr20": 0.1813848,
+        "random_hits": 799.0,
+        "delta_pp": 0.0,
+        "recovered_net_vs_hot": 0,
+        "retained_net_vs_hot": 0
+      },
+      {
+        "budget": 0.1,
+        "calls": 441,
+        "hits": 813,
+        "hr20": 0.184563,
+        "random_hits": 799.4989,
+        "delta_pp": 0.3065,
+        "recovered_net_vs_hot": 2,
+        "retained_net_vs_hot": 12
+      },
+      {
+        "budget": 0.25,
+        "calls": 1101,
+        "hits": 817,
+        "hr20": 0.1854711,
+        "random_hits": 800.2524,
+        "delta_pp": 0.3802,
+        "recovered_net_vs_hot": 3,
+        "retained_net_vs_hot": 15,
+        "item_ci95_pp": [
+          0.0542,
+          0.7775
+        ],
+        "user_ci95_pp": [
+          0.1705,
+          0.5962
+        ]
+      },
+      {
+        "budget": 0.5,
+        "calls": 2202,
+        "hits": 813,
+        "hr20": 0.184563,
+        "random_hits": 801.5048,
+        "delta_pp": 0.26096,
+        "recovered_net_vs_hot": 3,
+        "retained_net_vs_hot": 11,
+        "item_ci95_pp": [
+          -0.0778,
+          0.6485
+        ],
+        "user_ci95_pp": [
+          0.0238,
+          0.4843
+        ]
+      },
+      {
+        "budget": 0.75,
+        "calls": 3304,
+        "hits": 809,
+        "hr20": 0.1836549,
+        "random_hits": 802.7476,
+        "delta_pp": 0.14194,
+        "recovered_net_vs_hot": 1,
+        "retained_net_vs_hot": 9
+      },
+      {
+        "budget": 0.9,
+        "calls": 3965,
+        "hits": 806,
+        "hr20": 0.1829739,
+        "random_hits": 803.5059,
+        "delta_pp": 0.05662,
+        "recovered_net_vs_hot": -3,
+        "retained_net_vs_hot": 10
+      },
+      {
+        "budget": 1,
+        "calls": 4405,
+        "hits": 804,
+        "hr20": 0.1825199,
+        "random_hits": 804.0,
+        "delta_pp": 0.0,
+        "recovered_net_vs_hot": -9,
+        "retained_net_vs_hot": 14
+      }
+    ]
+  }
+}
