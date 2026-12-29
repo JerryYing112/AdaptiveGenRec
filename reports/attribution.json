@@ -1,0 +1,9 @@
+{
+  "split": "Industrial test",
+  "unit": "request",
+  "k": 20,
+  "budget": 0.5,
+  "comparison": "Adaptive routing versus popularity supplementation for every request",
+  "base_hit": {"gained": 19, "lost": 8, "unchanged": 721},
+  "base_miss": {"gained": 16, "lost": 13, "unchanged": 3628}
+}

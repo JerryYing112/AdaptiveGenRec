@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="480" viewBox="0 0 1120 480" role="img">
+<title>基础召回、请求路由与候选替换</title>
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<text x="32" y="42" font-size="25" fill="#2166AC" text-anchor="start" font-weight="700">a</text>
+<text x="64" y="42" font-size="24" fill="#142D45" text-anchor="start" font-weight="700">基础召回</text>
+<polyline points="32.000,59.000 342.000,59.000" fill="none" stroke="#D9E3EA" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="404" y="42" font-size="25" fill="#2166AC" text-anchor="start" font-weight="700">b</text>
+<text x="436" y="42" font-size="24" fill="#142D45" text-anchor="start" font-weight="700">请求级路由</text>
+<polyline points="404.000,59.000 714.000,59.000" fill="none" stroke="#D9E3EA" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="776" y="42" font-size="25" fill="#2166AC" text-anchor="start" font-weight="700">c</text>
+<text x="808" y="42" font-size="24" fill="#142D45" text-anchor="start" font-weight="700">商品级重排</text>
+<polyline points="776.000,59.000 1086.000,59.000" fill="none" stroke="#D9E3EA" stroke-width="1.6" stroke-linejoin="round"/>
+<rect x="32" y="86" width="310" height="70" rx="6" fill="#F4F7F9" stroke="#B6C8D6" stroke-width="1.6"/>
+<text x="187" y="117" font-size="21" fill="#142D45" text-anchor="middle" font-weight="700">用户交互历史</text>
+<text x="187" y="143" font-size="18" fill="#465E73" text-anchor="middle" font-weight="400">预测时点可见的商品</text>
+<rect x="32" y="208" width="146" height="76" rx="6" fill="#F4F7F9" stroke="#B6C8D6" stroke-width="1.6"/>
+<text x="105" y="242" font-size="21" fill="#142D45" text-anchor="middle" font-weight="700">SID</text>
+<text x="105" y="268" font-size="18" fill="#465E73" text-anchor="middle" font-weight="400">前缀索引</text>
+<polyline points="187.000,156.000 187.000,181.000 105.000,181.000 105.000,208.000" fill="none" stroke="#586D80" stroke-width="2" stroke-linejoin="round"/>
+<polygon fill="#586D80" points="105,208 100,198 110,198"/>
+<polyline points="105.000,284.000 105.000,308.000 187.000,308.000" fill="none" stroke="#586D80" stroke-width="2" stroke-linejoin="round"/>
+<rect x="196" y="208" width="146" height="76" rx="6" fill="#F4F7F9" stroke="#B6C8D6" stroke-width="1.6"/>
+<text x="269" y="242" font-size="21" fill="#142D45" text-anchor="middle" font-weight="700">ItemCF</text>
+<text x="269" y="268" font-size="18" fill="#465E73" text-anchor="middle" font-weight="400">商品共现</text>
+<polyline points="187.000,156.000 187.000,181.000 269.000,181.000 269.000,208.000" fill="none" stroke="#586D80" stroke-width="2" stroke-linejoin="round"/>
+<polygon fill="#586D80" points="269,208 264,198 274,198"/>
+<polyline points="269.000,284.000 269.000,308.000 187.000,308.000" fill="none" stroke="#586D80" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="187.000,308.000 187.000,334.000" fill="none" stroke="#586D80" stroke-width="2" stroke-linejoin="round"/>
+<polygon fill="#586D80" points="187,334 182,324 192,324"/>
+<rect x="32" y="334" width="310" height="74" rx="6" fill="#F4F7F9" stroke="#B6C8D6" stroke-width="1.6"/>
+<text x="187" y="367" font-size="21" fill="#142D45" text-anchor="middle" font-weight="700">倒数排名融合</text>
+<text x="187" y="393" font-size="18" fill="#465E73" text-anchor="middle" font-weight="400">RRF  ·  基础列表 Top 20</text>
+<rect x="404" y="86" width="310" height="88" rx="6" fill="#EBF4FC" stroke="#2166AC" stroke-width="1.6"/>
+<text x="559" y="126" font-size="21" fill="#2166AC" text-anchor="middle" font-weight="700">预期净收益估计</text>
+<text x="559" y="152" font-size="18" fill="#465E73" text-anchor="middle" font-weight="400">新增概率 − 损失概率</text>
+<polyline points="342.000,112.000 404.000,112.000" fill="none" stroke="#586D80" stroke-width="2" stroke-linejoin="round"/>
+<polygon fill="#586D80" points="404,112 394,117 394,107"/>
+<polyline points="342.000,371.000 370.000,371.000 370.000,150.000 404.000,150.000" fill="none" stroke="#586D80" stroke-width="2" stroke-linejoin="round"/>
+<polygon fill="#586D80" points="404,150 394,155 394,145"/>
+<polyline points="430.000,174.000 430.000,345.000" fill="none" stroke="#586D80" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="430.000,239.000 462.000,239.000" fill="none" stroke="#586D80" stroke-width="2" stroke-linejoin="round"/>
+<polygon fill="#586D80" points="462,239 452,244 452,234"/>
+<polyline points="714.000,239.000 744.000,239.000" fill="none" stroke="#586D80" stroke-width="2" stroke-linejoin="round"/>
+<polygon fill="#586D80" points="744,239 734,244 734,234"/>
+<polyline points="430.000,345.000 462.000,345.000" fill="none" stroke="#586D80" stroke-width="2" stroke-linejoin="round"/>
+<polygon fill="#586D80" points="462,345 452,350 452,340"/>
+<polyline points="714.000,345.000 744.000,345.000" fill="none" stroke="#586D80" stroke-width="2" stroke-linejoin="round"/>
+<polygon fill="#586D80" points="744,345 734,350 734,340"/>
+<rect x="462" y="196" width="252" height="86" rx="6" fill="#EBF4FC" stroke="#2166AC" stroke-width="1.6"/>
+<text x="588" y="235" font-size="21" fill="#2166AC" text-anchor="middle" font-weight="700">Qwen2.5 + LoRA</text>
+<text x="588" y="261" font-size="18" fill="#465E73" text-anchor="middle" font-weight="400">前缀树  ·  束宽 32</text>
+<rect x="462" y="302" width="252" height="86" rx="6" fill="#F4F7F9" stroke="#B6C8D6" stroke-width="1.6"/>
+<text x="588" y="341" font-size="21" fill="#142D45" text-anchor="middle" font-weight="700">热门商品补充</text>
+<text x="588" y="367" font-size="18" fill="#465E73" text-anchor="middle" font-weight="400">其余请求</text>
+<rect x="776" y="86" width="310" height="88" rx="6" fill="#F4F7F9" stroke="#B6C8D6" stroke-width="1.6"/>
+<text x="931" y="126" font-size="21" fill="#142D45" text-anchor="middle" font-weight="700">候选保护</text>
+<text x="931" y="152" font-size="18" fill="#465E73" text-anchor="middle" font-weight="400">前 10 位、长尾与共同候选</text>
+<polyline points="931.000,174.000 931.000,221.000" fill="none" stroke="#586D80" stroke-width="2" stroke-linejoin="round"/>
+<polygon fill="#586D80" points="931,221 926,211 936,211"/>
+<rect x="776" y="221" width="310" height="96" rx="6" fill="#EBF4FC" stroke="#2166AC" stroke-width="1.6"/>
+<text x="931" y="265" font-size="21" fill="#2166AC" text-anchor="middle" font-weight="700">动态替换</text>
+<text x="931" y="291" font-size="18" fill="#465E73" text-anchor="middle" font-weight="400">最大化累计得分增量</text>
+<polyline points="931.000,317.000 931.000,365.000" fill="none" stroke="#586D80" stroke-width="2" stroke-linejoin="round"/>
+<polygon fill="#586D80" points="931,365 926,355 936,355"/>
+<rect x="776" y="365" width="310" height="68" rx="6" fill="#142D45" stroke="none" stroke-width="1.6"/>
+<text x="931" y="407" font-size="23" fill="white" text-anchor="middle" font-weight="700">最终推荐 Top 20</text>
+<polyline points="187.000,408.000 187.000,446.000 744.000,446.000 744.000,127.000 776.000,127.000" fill="none" stroke="#586D80" stroke-width="2" stroke-linejoin="round"/>
+<polygon fill="#586D80" points="776,127 766,132 766,122"/>
+<text x="470" y="436" font-size="18" fill="#465E73" text-anchor="middle" font-weight="400">基础候选列表</text>
+</g>
+</svg>

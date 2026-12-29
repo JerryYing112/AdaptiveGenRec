@@ -22,22 +22,9 @@ AdaptiveGenRec studies this decision in next-item recommendation. It uses the Se
 
 ## Method
 
-```mermaid
-flowchart TD
-    H[Interaction history] --> S[SID prefix retrieval]
-    H --> I[ItemCF]
-    S --> B[Base list via RRF]
-    I --> B
-    H --> R{Request router}
-    B --> R
-    R -->|Selected requests| G[Qwen with constrained decoding]
-    R -->|Remaining requests| P[Popularity ranking]
-    G --> M[SID mapping and history filtering]
-    B --> T[Candidate scoring and replacement]
-    M --> T
-    P --> T
-    T --> O[Final top 20]
-```
+![SID and ItemCF form the base list. Routing selects Qwen or popularity, then a ranker produces the final top 20.](docs/figures/framework-en.svg)
+
+**Figure 1. Retrieval and adaptive fusion.** The router allocates calls using features available before generation. The ranker makes a separate decision about how many items to replace.
 
 ### Retrieval and generation
 
@@ -82,9 +69,11 @@ The full system gained 65 hits over SID + ItemCF, an **8.69% relative improvemen
 
 Adaptive routing exceeded the random baseline by **0.261 percentage points**. With 10,000 paired bootstrap draws per grouping, the 95% interval was [0.024, 0.484] percentage points when resampling users and [−0.078, 0.649] when resampling target items. The item-level interval includes zero.
 
-Compared with popularity for all requests, adaptive routing gained 14 hits on balance. Of these, 11 came from retaining targets already present in the base list and 3 from recovering missing targets. This breakdown does not isolate the effect of the protection rule.
-
 ### Budget sensitivity
+
+![HR@20 at seven budgets. At 50%, adaptive routing reaches 18.46% against a random expectation of 18.20%.](docs/figures/budget-en.svg)
+
+**Figure 2. Hit rate by generation budget.** Shading marks the prespecified 50% budget. The dashed line shows the random expectation at matched call counts within each fold. Lines connect measured budgets for readability.
 
 | Qwen budget | Calls | Hits | HR@20 | Difference vs. random (pp) |
 |---:|---:|---:|---:|---:|
@@ -97,6 +86,14 @@ Compared with popularity for all requests, adaptive routing gained 14 hits on ba
 | 100% | 4,405 | 804 | 18.25% | 0.000 |
 
 The primary budget was 50%. In a subsequent analysis, 25% and 75% tied at 711 validation hits. The lower budget was selected to reduce calls. The 25% result remains exploratory because the test split had already been used in earlier experiments.
+
+### Attribution of changes in hits
+
+![A net gain of 11 hits when the base list contained the target and 3 when it did not, for 14 additional hits overall.](docs/figures/attribution-en.svg)
+
+**Figure 3. Paired changes by base-list hit status.** The comparison is between 50% adaptive routing and popularity supplementation for every request. Blue counts hits unique to adaptive routing and red counts hits unique to popularity. Group sizes include 4,349 requests with identical hit outcomes.
+
+Compared with popularity for all requests, adaptive routing gained 14 hits on balance. Of these, 11 came from retaining targets already present in the base list and 3 from recovering missing targets. This breakdown does not isolate the effect of the protection rule.
 
 ### Base retrieval
 
@@ -145,6 +142,8 @@ python -m adaptivegenrec.replay
 ```
 
 The [replay script](src/adaptivegenrec/replay.py) fits the rankers and router on validation predictions, freezes them and evaluates the test split. See the [reproduction guide (Chinese)](docs/reproduction.md) for the cache format and additional retrieval splits.
+
+Run `python scripts/plot_figures.py` from the repository root to regenerate all English and Chinese SVG figures from the [budget curves](reports/routing.json) and [attribution counts](reports/attribution.json). The plotting script uses only the Python standard library.
 
 ## Repository structure
 
