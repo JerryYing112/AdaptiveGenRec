@@ -1,88 +1,120 @@
 # AdaptiveGenRec
 
-**基于增量价值预测的生成式商品召回与自适应融合**
+**Budget-Aware Generative Retrieval via Incremental Value Estimation**
 
-AdaptiveGenRec 基于 MiniOneRec 的语义 ID（Semantic ID，SID）实现多路商品召回。系统将 SID 前缀检索与 ItemCF 的结果融合为基础列表。在生成调用次数和最终列表长度受限的条件下，系统按预期净收益选择使用生成模型的请求，并通过商品级重排确定替换对象与数量。
+**English** · [简体中文](README_CN.md)
 
-在 Amazon Industrial and Scientific 的 4,405 条离线测试请求上，系统为 2,202 条请求分配生成候选，最终 **HR@20 为 18.46%**。与相同调用预算下的随机分配相比，自适应路由使 HR@20 提高 **0.261 个百分点**。
+[Method](#method) · [Results](#results) · [Quick start](#quick-start) · [Reproduction](#reproduction) · [Limitations](#limitations)
 
-[实验复现](docs/reproduction.md) · [单条请求处理流程](docs/walkthrough.md) · [评估方法与局限](docs/evidence.md) · [数据与模型来源](NOTICE.md)
+## Overview
 
-## 方法
+A generative retriever may recover a missing item, duplicate an existing hit, or displace the target from the final list. With a fixed list length and a limited number of model calls, the key decision is which requests benefit from generation.
+
+AdaptiveGenRec studies this decision in next-item recommendation. It uses the Semantic IDs (SIDs) and data splits from [MiniOneRec](https://github.com/AkaliKong/MiniOneRec/tree/0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1). For each request, a router estimates the change in hit probability from supplementing the base list with generated items instead of popular ones. An item-level ranker then selects which items to retain or replace.
+
+**Main result.** On 4,405 Amazon Industrial and Scientific test requests, routing 2,202 requests to Qwen achieved **18.46% HR@20**, **0.261 percentage points** above the expected hit rate of random routing with the same call budget.
+
+## Contributions
+
+- **Request routing.** Estimate the probabilities of gaining and losing a hit separately using only features available before generation.
+- **Candidate replacement.** Protect high-ranked, long-tail and shared items, then choose how many remaining positions to replace for each request.
+- **Paired evaluation.** Replay both candidate sources on the same requests to distinguish newly recovered targets from targets retained in the final list.
+
+## Method
 
 ```mermaid
 flowchart TD
-    H[用户交互历史] --> S[SID 前缀检索]
-    H --> I[ItemCF 协同召回]
-    S --> B[RRF 融合与基础列表构建]
+    H[Interaction history] --> S[SID prefix retrieval]
+    H --> I[ItemCF]
+    S --> B[Base list via RRF]
     I --> B
-    H --> G{请求级路由}
-    B --> G
-    G -->|按预期净收益分配| Q[Qwen2.5 约束解码]
-    G -->|其余请求| P[热门商品召回]
-    Q --> M[SID 映射与已交互商品过滤]
-    M --> R[商品级重排与动态替换]
-    P --> R
+    H --> R{Request router}
     B --> R
-    R --> O[最终 Top 20]
+    R -->|Selected requests| G[Qwen with constrained decoding]
+    R -->|Remaining requests| P[Popularity ranking]
+    G --> M[SID mapping and history filtering]
+    B --> T[Candidate scoring and replacement]
+    M --> T
+    P --> T
+    T --> O[Final top 20]
 ```
 
-1. **[基础召回](src/adaptivegenrec/recall.py)**　复用 MiniOneRec 提供的 SID 和数据切分。分别按 SID 前缀匹配与商品共现关系检索候选，采用倒数排名融合（RRF）构建基础列表。
-2. **[请求级路由](src/adaptivegenrec/routing.py)**　在生成前提取 15 维特征，涵盖兴趣集中度、商品热度、协同得分和两路候选重合度等信息。按用户进行五折交叉拟合，用两个逻辑回归模型分别估计生成补充相对热门补充的新增命中概率和损失命中概率。按两者之差降序分配调用名额。
-3. **[生成式召回](src/adaptivegenrec/generation.py)**　对 Qwen2.5-0.5B 进行多任务 LoRA 微调，联合训练下一商品 SID 预测和商品标题到 SID 的映射。推理时使用前缀树约束 Beam Search（束宽 32），将合法 SID 映射为候选商品。
-4. **[商品级重排](src/adaptivegenrec/ranker.py)**　生成与热门分支分别训练排序器。保留基础列表前 10 位、长尾商品以及两份列表共有的商品。对其余位置，将得分最高的待换入商品与得分最低的可换出商品依次配对，选择累计得分增量最大的替换数量，允许保留原列表。
+### Retrieval and generation
 
-## 离线评估
+The [base retriever](src/adaptivegenrec/recall.py) combines SID prefix matches and item co-occurrence scores using reciprocal rank fusion (RRF). The [generator](src/adaptivegenrec/generation.py) fine-tunes Qwen2.5-0.5B with LoRA for next-item SID prediction and title-to-SID mapping. A prefix trie constrains beam search to valid SID paths (beam width 32). The system maps paths back to items and excludes previously observed items.
 
-### 固定调用预算下的请求路由（主实验）
+### Incremental value and call allocation
 
-在 Industrial 测试集中，排除目标商品已出现在用户历史中的请求，保留 1,983 名用户的 4,405 条请求。每条请求对应一个目标商品，HR@20 表示目标进入最终 20 件商品的请求比例。
+Let $Y_g$ and $Y_p$ indicate whether the target appears in the final top 20 after reranking with generated or popularity-based candidates, respectively. Given the pre-generation features $x$, the expected change in hit rate is
 
-离线回放预先计算生成补充和热门补充两条路径的结果。主实验将生成预算设为 50%，其余请求使用热门补充。随机对照在各折内保持相同的调用次数，表中报告随机分配的期望命中数。
+$$
+\Delta(x) = \mathbb{E}[Y_g-Y_p \mid X=x]
+= P(Y_g=1,Y_p=0 \mid x) - P(Y_g=0,Y_p=1 \mid x).
+$$
 
-| 策略 | 模拟生成调用次数 | 命中次数 | HR@20 |
+The [router](src/adaptivegenrec/routing.py) estimates the two probabilities with separate logistic regressions. Its 15 features include recent interest concentration, item popularity, ItemCF scores and overlap between the base retrievers. Training uses five-fold cross-fitting grouped by user.
+
+For fold $f$ with $N_f$ requests and a quota of $B_f$ calls, $z_i=1$ assigns request $i$ to Qwen. With equal call costs, assigning the $B_f$ calls to the requests with the highest estimated net gains solves
+
+$$
+\max_z \sum_i z_i\widehat{\Delta}(x_i)\quad \text{s.t.} \quad \sum_i z_i=B_f, \quad z_i\in\{0,1\}.
+$$
+
+### Candidate replacement
+
+Each branch has its own [ranker](src/adaptivegenrec/ranker.py). The first 10 positions in the base list are fixed. Long-tail items and items retrieved by both the base and supplemental lists are also protected. The ranker pairs the highest-scoring new items with the lowest-scoring eligible incumbents and maximizes the cumulative score difference over all replacement counts, including zero.
+
+## Results
+
+### Matched-budget routing
+
+The Industrial test set contains 4,405 requests from 1,983 users after excluding targets already in the visible history. Each request has one target. HR@20 is the fraction of requests whose target appears in the final 20 items. The 146 requests whose targets fall outside the training catalog count as misses.
+
+| Policy | Simulated Qwen calls | Hits | HR@20 |
 |---|---:|---:|---:|
-| SID + ItemCF 基础列表 | 0 | 748 | 16.98% |
-| 全部使用热门补充 | 0 | 799 | 18.14% |
-| 随机分配生成调用（50%） | 2,202 | 801.50 | 18.20% |
-| **自适应分配生成调用（50%）** | **2,202** | **813** | **18.46%** |
-| 全部使用生成补充 | 4,405 | 804 | 18.25% |
+| SID + ItemCF | 0 | 748 | 16.98% |
+| Popularity for all requests | 0 | 799 | 18.14% |
+| Generation for all requests | 4,405 | 804 | 18.25% |
+| Random routing, 50% (expectation) | 2,202 | 801.50 | 18.20% |
+| **AdaptiveGenRec, 50%** | **2,202** | **813** | **18.46%** |
 
-- **系统整体效果**　相较基础列表，完整系统净增 65 次命中，HR@20 相对提高 8.69%。该差值包含候选补充、路由和重排的共同贡献。
-- **路由效果**　相较同预算随机分配，HR@20 提高 0.261 个百分点。按用户和目标商品分别进行 10,000 次配对 Bootstrap，95% 置信区间分别为 [0.024, 0.484] 和 [−0.078, 0.649] 个百分点。按商品分组的区间包含零，说明结果对分组方式敏感。
-- **命中变化**　相较全部使用热门补充，系统净增 14 次命中。其中，基础列表已命中的请求净增 11 次，基础列表未命中的请求净增 3 次。这一分解无法单独确定商品保护规则的贡献。
+The full system gained 65 hits over SID + ItemCF, an **8.69% relative improvement**. This comparison includes candidate supplementation and reranking. To isolate the allocation decision, the primary comparison holds each fold's call count fixed and computes the exact expectation under random assignment.
 
-### 生成预算对路由效果的影响（探索性分析）
+Adaptive routing exceeded the random baseline by **0.261 percentage points**. With 10,000 paired bootstrap draws per grouping, the 95% interval was [0.024, 0.484] percentage points when resampling users and [−0.078, 0.649] when resampling target items. The item-level interval includes zero.
 
-| 生成预算 | 模拟调用次数 | 命中次数 | HR@20 | 随机期望命中次数 | HR@20 差值（百分点） |
-|---|---:|---:|---:|---:|---:|
-| 0% | 0 | 799 | 18.14% | 799.00 | 0 |
-| 10% | 441 | 813 | 18.46% | 799.50 | +0.306 |
-| 25% | 1,101 | 817 | 18.55% | 800.25 | +0.380 |
-| 50% | 2,202 | 813 | 18.46% | 801.50 | +0.261 |
-| 75% | 3,304 | 809 | 18.37% | 802.75 | +0.142 |
-| 90% | 3,965 | 806 | 18.30% | 803.51 | +0.057 |
-| 100% | 4,405 | 804 | 18.25% | 804.00 | 0 |
+Compared with popularity for all requests, adaptive routing gained 14 hits on balance. Of these, 11 came from retaining targets already present in the base list and 3 from recovering missing targets. This breakdown does not isolate the effect of the protection rule.
 
-25% 和 75% 预算在验证集上均命中 711 次，按调用次数较少的原则选择 25%。该分析晚于主实验，且测试集曾用于早期实验，仍需在新数据上验证。模拟调用次数仅表示离线分配的名额，未测量线上时延或实际推理成本。
+### Budget sensitivity
 
-[路由实验汇总](reports/routing.json) · [预算分配与置信区间计算](src/adaptivegenrec/budget.py)
+| Qwen budget | Calls | Hits | HR@20 | Difference vs. random (pp) |
+|---:|---:|---:|---:|---:|
+| 0% | 0 | 799 | 18.14% | 0.000 |
+| 10% | 441 | 813 | 18.46% | +0.306 |
+| 25% | 1,101 | 817 | 18.55% | +0.380 |
+| 50% | 2,202 | 813 | 18.46% | +0.261 |
+| 75% | 3,304 | 809 | 18.37% | +0.142 |
+| 90% | 3,965 | 806 | 18.30% | +0.057 |
+| 100% | 4,405 | 804 | 18.25% | 0.000 |
 
-### 基础召回中 SID 与 ItemCF 的互补性
+The primary budget was 50%. In a subsequent analysis, 25% and 75% tied at 711 validation hits. The lower budget was selected to reduce calls. The 25% result remains exploratory because the test split had already been used in earlier experiments.
 
-各组最多使用 40 个个性化召回名额，其余位置按商品热度补齐至 50 件。各数据集分别在验证集上选择融合参数。下表仅评估基础召回的 Recall@50，不包含生成式补充与商品级重排。
+### Base retrieval
 
-| 评估集 | 请求数 | 原始 SID | ItemCF | SID + ItemCF |
+Each method fills up to 40 personalized slots and completes the list of 50 by popularity. Fusion parameters are selected separately on each validation split. All scores below are Recall@50 before generative augmentation.
+
+| Evaluation split | Requests | Original SID | ItemCF | SID + ItemCF |
 |---|---:|---:|---:|---:|
 | Industrial | 4,405 | 20.32% | 19.75% | **22.63%** |
 | Office Products | 4,747 | 18.62% | 21.38% | **22.65%** |
-| Industrial 训练序列留后切分 | 5,904 | 18.77% | 20.07% | **22.24%** |
+| Industrial, last interactions held out | 5,904 | 18.77% | 20.07% | **22.24%** |
 
-在 Industrial 上将个性化名额固定为 25 个时，加入 ItemCF 后，命中次数由 884 增至 985，Recall@50 由 20.07% 提高至 22.36%。详见[基础召回实验汇总](reports/retrieval.json)。
+With 25 personalized slots on Industrial, adding ItemCF increased hits from 884 to 985 and Recall@50 from 20.07% to 22.36%.
 
-## 快速开始
+[Routing results](reports/routing.json) · [Retrieval results](reports/retrieval.json) · [Evaluation notes (Chinese)](docs/evidence.md)
 
-在仓库根目录使用 Python 3.10 或 3.11 执行以下命令。示例使用四条模拟请求演示预算分配与候选保护，无需下载原始数据或模型权重。
+## Quick start
+
+Run from the repository root with Python 3.10 or 3.11. The demo uses four synthetic requests and requires no datasets or model weights. Its output is in Chinese.
 
 ```bash
 python3 -m venv .venv
@@ -92,8 +124,44 @@ python -m adaptivegenrec.demo
 python -m unittest discover -s tests
 ```
 
-完整实验所需的数据校验、模型训练、约束解码和离线回放步骤见[复现指南](docs/reproduction.md)。
+## Reproduction
 
-## 仓库范围
+**Base retrieval.** Obtain the [pinned Amazon data](https://github.com/AkaliKong/MiniOneRec/tree/0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1/data/Amazon). Set the local path below and use a fresh destination directory. The preparation script checks the inputs against the [checksum manifest](scripts/inputs.json).
 
-本仓库提供基础召回、LoRA 微调、约束解码、请求路由、商品重排和离线评估的实现。RQ-VAE、GRPO 与同首码困难负样本等探索仅在[实验记录](docs/evidence.md)中讨论。仓库不包含原始数据、逐请求预测或模型权重。
+```bash
+AMAZON="/path/to/MiniOneRec/data/Amazon"
+python scripts/prepare_data.py "$AMAZON" data
+python -m adaptivegenrec.run_improvement --data-dir data --output outputs/industrial.json
+```
+
+**Generation and routing.** After preparing Industrial, use Python 3.10, a local [Qwen2.5-0.5B](https://huggingface.co/Qwen/Qwen2.5-0.5B) checkpoint and a BF16-capable device. The reference run used Apple MPS. Start with unused adapter and beam output directories.
+
+```bash
+python -m pip install -e '.[generation]'
+BASE="/path/to/Qwen2.5-0.5B"
+python -m adaptivegenrec.generation train --checkpoint "$BASE" --device mps
+python -m adaptivegenrec.generation decode --checkpoint "$BASE" --device mps
+python -m adaptivegenrec.replay
+```
+
+The [replay script](src/adaptivegenrec/replay.py) fits the rankers and router on validation predictions, freezes them and evaluates the test split. See the [reproduction guide (Chinese)](docs/reproduction.md) for the cache format and additional retrieval splits.
+
+## Repository structure
+
+| Path | Contents |
+|---|---|
+| [src/adaptivegenrec/](src/adaptivegenrec/) | Retrieval, generation, routing, reranking and evaluation |
+| [scripts/](scripts/) | Input verification, split construction and reference checks |
+| [reports/](reports/) | Aggregate metrics and confidence intervals |
+| [tests/](tests/) | Unit tests for the core algorithms |
+| [docs/](docs/) | Chinese [request walkthrough](docs/walkthrough.md), reproduction guide and analysis |
+
+## Limitations
+
+- Both branches were evaluated offline. Call counts represent allocation budgets. Online latency, throughput and user outcomes were not measured.
+- The routing results use cached predictions. Fresh training and decoding may change beam rankings. Only base retrieval was evaluated on Office Products and the additional holdout split.
+- The repository excludes raw datasets, model weights and request-level predictions. Exploratory RQ-VAE, GRPO and hard-negative experiments are documented separately and are outside the main implementation.
+
+## Acknowledgements
+
+[MiniOneRec](https://github.com/AkaliKong/MiniOneRec/tree/0cbd94de9ea58c59a6b05d4d1dbda7edf8d5b3b1) provides the SID index and Amazon splits. [Qwen2.5-0.5B](https://huggingface.co/Qwen/Qwen2.5-0.5B) is the base language model. This repository focuses on retrieval and routing and covers only part of the original MiniOneRec training pipeline. See [NOTICE.md](NOTICE.md) for provenance and distribution scope.
